@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Loan Scoring</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: rgba(15, 23, 42, 0.95);
+        --surface: #111827;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --primary: #38bdf8;
+        --primary-dark: #0ea5e9;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --danger: #ef4444;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.15), transparent 28%),
+                    radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.16), transparent 30%),
+                    var(--bg);
+        color: var(--text);
+        padding: 24px;
+      }
+
+      .container {
+        max-width: 620px;
+        margin: 0 auto;
+        background: linear-gradient(180deg, rgba(15,23,42,0.98), rgba(15,23,42,0.9));
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 28px;
+        padding: 32px;
+        box-shadow: 0 25px 60px rgba(15, 23, 42, 0.35);
+      }
+
+      h1 {
+        margin: 0 0 16px;
+        text-align: center;
+        font-size: 2rem;
+        letter-spacing: -0.03em;
+      }
+
+      p.lead {
+        margin-top: 0;
+        margin-bottom: 32px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 10px;
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      input, select {
+        width: 100%;
+        padding: 14px 16px;
+        margin-bottom: 20px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 16px;
+        background: rgba(15, 23, 42, 0.85);
+        color: var(--text);
+        font-size: 1rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      input:focus, select:focus {
+        outline: none;
+        border-color: rgba(56, 189, 248, 0.8);
+        box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.14);
+      }
+
+      button {
+        width: 100%;
+        padding: 16px;
+        border: none;
+        border-radius: 16px;
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+        font-size: 1rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 18px 32px rgba(56, 189, 248, 0.22);
+      }
+
+      .message {
+        border-radius: 18px;
+        padding: 22px 24px;
+        margin-top: 24px;
+        line-height: 1.6;
+      }
+
+      .message.error {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        color: #fee2e2;
+      }
+
+      .message.result {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+      }
+
+      .message.result.approve {
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.15);
+      }
+
+      .message.result.review {
+        box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.15);
+      }
+
+      .message.result.decline {
+        box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15);
+      }
+
+      .result-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 14px;
+      }
+
+      .result-body p {
+        margin: 0 0 10px;
+        color: var(--text);
+      }
+
+      .result-body p strong {
+        color: #f8fafc;
+      }
+
+      @media (max-width: 640px) {
+        body { padding: 16px; }
+        .container { padding: 24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Loan Scoring Model</h1>
+      <form method="post">
+        <label for="salary">Сарын цалин (₮)</label>
+        <input type="number" id="salary" name="salary" step="any" placeholder="Жишээ нь: 1500000" required>
+
+        <label for="employed">Ажил эрхлэлт</label>
+        <select id="employed" name="employed" required>
+          <option value="1">Ажилтай</option>
+          <option value="0">Ажилгүй</option>
+        </select>
+
+        <label for="years_worked">Ажилласан жил</label>
+        <input type="number" id="years_worked" name="years_worked" step="any" placeholder="Жишээ нь: 3" required>
+
+        <label for="desired_result">Хүссэн үр дүн</label>
+        <input type="number" id="desired_result" name="desired_result" step="any" placeholder="Жишээ нь: 500000" required>
+
+        <button type="submit">Илгээх</button>
+      </form>
+
+      {% if error %}
+        <div class="message error">{{ error }}</div>
+      {% endif %}
+
+      {% if prediction is not none %}
+        <div class="message result {{ result_color }}">
+          <div class="result-title">Үр дүн</div>
+          <div class="result-body">
+            <p><strong>Тооцоо:</strong> {{ prediction }}</p>
+            <p><strong>Төлөв:</strong> {{ result_label }}</p>
+            <p><strong>Хүссэн үр дүн:</strong> {{ user_desired }}</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </body>
+</html>
